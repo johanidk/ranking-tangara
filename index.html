@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ranking Extraoficial - Agente Administrativo | Tangará/RN</title>
+  <style>
+    :root {
+      --primary: #1e40af;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #15803d;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff; padding: 24px; border-radius: 14px; margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(30, 64, 175, 0.2);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+    .status-bar {
+      display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
+      background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 999px; font-size: 0.82rem;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 { margin: 0 0 16px; font-size: 1.1rem; color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    input {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 0.95rem; outline: none; transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--primary); }
+    .total-preview {
+      margin-top: 14px; padding: 12px; background: #eff6ff; border-radius: 8px;
+      display: flex; justify-content: space-between; align-items: center; font-weight: 600;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button {
+      border: none; border-radius: 8px; padding: 11px 18px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; min-width: 200px; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 14px; }
+    .toolbar input { max-width: 300px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; font-weight: 700; color: #475569; white-space: nowrap; }
+    td.num, th.num { text-align: center; }
+    .badge-pos {
+      display: inline-block; min-width: 28px; text-align: center; padding: 3px 8px;
+      border-radius: 999px; font-weight: 700; background: #e2e8f0;
+    }
+    .pos-1 { background: #fef08a; color: #854d0e; }
+    .pos-2 { background: #e2e8f0; color: #1e293b; }
+    .pos-3 { background: #fed7aa; color: #9a3412; }
+    .nota-total { font-weight: 800; color: var(--primary); font-size: 1rem; }
+    .msg { margin-top: 10px; font-size: 0.9rem; font-weight: 600; color: var(--success); }
+    @media (max-width: 600px) {
+      header h1 { font-size: 1.15rem; }
+      .toolbar input { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ranking Extraoficial — Agente Administrativo</h1>
+      <p>Concurso Público de Tangará/RN • Os dados ficam salvos permanentemente na nuvem</p>
+      <div class="status-bar">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Conectando à planilha...</span>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>Lançar ou Atualizar Meus Acertos</h2>
+      <form id="formNota">
+        <div class="grid">
+          <div>
+            <label for="nome">Nome Completo *</label>
+            <input type="text" id="nome" placeholder="Ex.: João da Silva" required />
+          </div>
+          <div>
+            <label for="inscricao">Número de Inscrição *</label>
+            <input type="text" id="inscricao" placeholder="Ex.: 20260145" required />
+          </div>
+        </div>
+
+        <div class="grid" style="margin-top: 12px;">
+          <div>
+            <label for="portugues">Português (acertos)</label>
+            <input type="number" id="portugues" min="0" max="50" value="0" required />
+          </div>
+          <div>
+            <label for="legislacao">Legislação (acertos)</label>
+            <input type="number" id="legislacao" min="0" max="50" value="0" required />
+          </div>
+          <div>
+            <label for="historia">História de Tangará (acertos)</label>
+            <input type="number" id="historia" min="0" max="50" value="0" required />
+          </div>
+          <div>
+            <label for="especifico">Conhecimento Específico (acertos)</label>
+            <input type="number" id="especifico" min="0" max="50" value="0" required />
+          </div>
+        </div>
+
+        <div class="total-preview">
+          <span>Total de Acertos Calculado:</span>
+          <span id="totalPreview" style="font-size: 1.2rem; color: var(--primary);">0 questões</span>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="btnSalvar">Salvar no Ranking</button>
+        </div>
+        <div id="feedback" class="msg"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <h2 style="margin:0;">Classificação Geral (<span id="qtdCandidatos">0</span> participantes)</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="busca" placeholder="Filtrar por nome ou inscrição..." />
+          <button type="button" class="btn-secondary" id="btnAtualizar">Atualizar</button>
+          <button type="button" class="btn-secondary" id="btnWhatsApp">Copiar p/ WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">Pos.</th>
+              <th>Inscrição</th>
+              <th>Candidato</th>
+              <th class="num" title="Conhecimento Específico">C. Esp.</th>
+              <th class="num" title="Português">Port.</th>
+              <th class="num" title="Legislação">Leg.</th>
+              <th class="num" title="História de Tangará">Hist.</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaCorpo">
+            <tr><td colspan="8" style="text-align:center; color:#64748b;">Carregando classificação...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 👇 COLE ENTRE AS ASPAS ABAIXO A URL GERADA NO APPS SCRIPT:
+    const API_URL = "https://script.google.com/macros/s/AKfycbyLix-RkMr2Ki3TQOnjXdgdquYGKhP_LYnAeOIN9sgEgKKEdZ_hvJMIH2KRysV3WZoV/exec";
+
+    let candidatos = [];
+    const camposNota = ["portugues", "legislacao", "historia", "especifico"];
+
+    function atualizarPreview() {
+      const soma = camposNota.reduce((acc, id) => acc + (Number(document.getElementById(id).value) || 0), 0);
+      document.getElementById("totalPreview").textContent = soma + (soma === 1 ? " questão" : " questões");
+    }
+    camposNota.forEach(id => document.getElementById(id).addEventListener("input", atualizarPreview));
+
+    function ordenarCandidatos(lista) {
+      return [...lista].sort((a, b) => {
+        const totA = a.portugues + a.legislacao + a.historia + a.especifico;
+        const totB = b.portugues + b.legislacao + b.historia + b.especifico;
+        if (totB !== totA) return totB - totA;
+        if (b.especifico !== a.especifico) return b.especifico - a.especifico; // 1º desempate: Específico
+        if (b.portugues !== a.portugues) return b.portugues - a.portugues;       // 2º desempate: Português
+        if (b.legislacao !== a.legislacao) return b.legislacao - a.legislacao;   // 3º desempate: Legislação
+        return b.historia - a.historia;                                          // 4º desempate: História
+      });
+    }
+
+    function renderizarTabela() {
+      const termo = document.getElementById("busca").value.toLowerCase().trim();
+      const ordenados = ordenarCandidatos(candidatos);
+      document.getElementById("qtdCandidatos").textContent = ordenados.length;
+
+      const filtrados = ordenados
+        .map((c, idx) => ({ ...c, pos: idx + 1 }))
+        .filter(c => c.nome.toLowerCase().includes(termo) || c.inscricao.toLowerCase().includes(termo));
+
+      const tbody = document.getElementById("tabelaCorpo");
+      if (!filtrados.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#64748b;">Nenhum candidato encontrado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map(c => {
+        const total = c.portugues + c.legislacao + c.historia + c.especifico;
+        const classePos = c.pos <= 3 ? `pos-${c.pos}` : "";
+        return `
+          <tr>
+            <td class="num"><span class="badge-pos ${classePos}">${c.pos}º</span></td>
+            <td>${c.inscricao}</td>
+            <td><strong>${c.nome}</strong></td>
+            <td class="num">${c.especifico}</td>
+            <td class="num">${c.portugues}</td>
+            <td class="num">${c.legislacao}</td>
+            <td class="num">${c.historia}</td>
+            <td class="num nota-total">${total}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function carregarRanking() {
+      const statusText = document.getElementById("statusText");
+      const statusDot = document.getElementById("statusDot");
+      if (API_URL.includes("COLE_AQUI")) {
+        statusText.textContent = "Aguardando configuração da URL do Apps Script";
+        statusDot.style.background = "#facc15";
+        return;
+      }
+      try {
+        statusText.textContent = "Sincronizando com a planilha...";
+        const res = await fetch(API_URL);
+        const json = await res.json();
+        if (json.status === "ok") {
+          candidatos = json.candidatos || [];
+          renderizarTabela();
+          statusText.textContent = "Conectado à Planilha Google • Atualizado";
+          statusDot.style.background = "#4ade80";
+        }
+      } catch (err) {
+        statusText.textContent = "Erro ao conectar com a planilha";
+        statusDot.style.background = "#f87171";
+      }
+    }
+
+    document.getElementById("formNota").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (API_URL.includes("COLE_AQUI")) {
+        alert("Cole primeiro a URL do Apps Script na variável API_URL dentro do código HTML.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSalvar");
+      const feedback = document.getElementById("feedback");
+      btn.disabled = true;
+      btn.textContent = "Salvando na planilha...";
+      feedback.textContent = "";
+
+      const payload = {
+        nome: document.getElementById("nome").value.trim(),
+        inscricao: document.getElementById("inscricao").value.trim(),
+        portugues: Number(document.getElementById("portugues").value) || 0,
+        legislacao: Number(document.getElementById("legislacao").value) || 0,
+        historia: Number(document.getElementById("historia").value) || 0,
+        especifico: Number(document.getElementById("especifico").value) || 0
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json.status === "ok") {
+          feedback.textContent = "Nota salva com sucesso na Planilha Google!";
+          await carregarRanking();
+        } else {
+          alert("Erro ao salvar: " + (json.mensagem || "tente novamente."));
+        }
+      } catch (err) {
+        alert("Falha de conexão ao salvar os dados. Verifique a URL do Apps Script.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Salvar no Ranking";
+      }
+    });
+
+    document.getElementById("busca").addEventListener("input", renderizarTabela);
+    document.getElementById("btnAtualizar").addEventListener("click", carregarRanking);
+
+    document.getElementById("btnWhatsApp").addEventListener("click", () => {
+      const ordenados = ordenarCandidatos(candidatos);
+      if (!ordenados.length) return;
+      const linhas = ordenados.slice(0, 20).map((c, i) => {
+        const total = c.portugues + c.legislacao + c.historia + c.especifico;
+        return `${i + 1}º ${c.nome} (${c.inscricao}) — *${total} pts* (Esp: ${c.especifico} | Port: ${c.portugues})`;
+      });
+      const texto = `📊 *RANKING EXTRAOFICIAL - AGENTE ADM. (TANGARÁ/RN)*\n\n${linhas.join("\n")}\n\n🔗 Participe: ${window.location.href}`;
+      navigator.clipboard.writeText(texto);
+      alert("Top 20 copiado! Agora é só colar no grupo do WhatsApp.");
+    });
+
+    carregarRanking();
+    setInterval(carregarRanking, 30000); // Atualiza sozinho a cada 30 segundos
+  </script>
+</body>
+</html>
