@@ -1,3 +1,15 @@
+Entendi perfeitamente. Atualizei o seu arquivo `index.html` mantendo a sua URL de integração com a Planilha Google e aplicando as melhorias solicitadas:
+
+* **Orientação no Número de Inscrição:** Adicionei um aviso logo abaixo do campo informando que **não precisa colocar o hífen** (e incluí uma limpeza automática que remove o `-` caso alguém digite ou cole o número com hífen, evitando duplicidades na planilha).
+* **Censura na Classificação Geral (e no botão de WhatsApp):**
+* **Nome do candidato:** Exibe apenas a primeira letra de cada nome e substitui o restante por asteriscos (ex.: *João da Silva* aparece como **J*** d* S******).
+* **Número de inscrição:** Oculta os números centrais com asteriscos, exibindo apenas os dois primeiros e os dois últimos dígitos (ex.: *20260145* aparece como **20****45**).
+
+
+
+Copie o código completo abaixo e substitua o conteúdo do seu `index.html` no GitHub:
+
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -43,6 +55,13 @@
       font-size: 0.95rem; outline: none; transition: border-color 0.2s;
     }
     input:focus { border-color: var(--primary); }
+    .field-hint {
+      display: block;
+      margin-top: 5px;
+      font-size: 0.78rem;
+      color: #b45309;
+      font-weight: 600;
+    }
     .total-preview {
       margin-top: 14px; padding: 12px; background: #eff6ff; border-radius: 8px;
       display: flex; justify-content: space-between; align-items: center; font-weight: 600;
@@ -101,6 +120,7 @@
           <div>
             <label for="inscricao">Número de Inscrição *</label>
             <input type="text" id="inscricao" placeholder="Ex.: 20260145" required />
+            <small class="field-hint">Não precisa colocar o hífen (-) no número de inscrição.</small>
           </div>
         </div>
 
@@ -168,11 +188,38 @@
   </div>
 
   <script>
-    // 👇 COLE ENTRE AS ASPAS ABAIXO A URL GERADA NO APPS SCRIPT:
     const API_URL = "https://script.google.com/macros/s/AKfycbyLix-RkMr2Ki3TQOnjXdgdquYGKhP_LYnAeOIN9sgEgKKEdZ_hvJMIH2KRysV3WZoV/exec";
 
     let candidatos = [];
     const camposNota = ["portugues", "legislacao", "historia", "especifico"];
+
+    // Remove o hífen automaticamente caso o candidato digite ou cole com hífen
+    document.getElementById("inscricao").addEventListener("input", function () {
+      this.value = this.value.replace(/-/g, "").trim();
+    });
+
+    // Censura o nome deixando visível apenas a primeira letra de cada palavra
+    function censurarNome(nome) {
+      return String(nome || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(parte => parte.charAt(0) + "*".repeat(Math.max(parte.length - 1, 1)))
+        .join(" ");
+    }
+
+    // Censura os dígitos centrais do número de inscrição
+    function censurarInscricao(inscricao) {
+      const limpo = String(inscricao || "").replace(/[^a-zA-Z0-9]/g, "");
+      if (limpo.length <= 2) return "*".repeat(limpo.length);
+      if (limpo.length <= 4) {
+        return limpo.charAt(0) + "*".repeat(limpo.length - 2) + limpo.slice(-1);
+      }
+      const inicio = limpo.slice(0, 2);
+      const fim = limpo.slice(-2);
+      const meio = "*".repeat(limpo.length - 4);
+      return `${inicio}${meio}${fim}`;
+    }
 
     function atualizarPreview() {
       const soma = camposNota.reduce((acc, id) => acc + (Number(document.getElementById(id).value) || 0), 0);
@@ -193,13 +240,22 @@
     }
 
     function renderizarTabela() {
-      const termo = document.getElementById("busca").value.toLowerCase().trim();
+      const termo = document.getElementById("busca").value.toLowerCase().replace(/-/g, "").trim();
       const ordenados = ordenarCandidatos(candidatos);
       document.getElementById("qtdCandidatos").textContent = ordenados.length;
 
       const filtrados = ordenados
         .map((c, idx) => ({ ...c, pos: idx + 1 }))
-        .filter(c => c.nome.toLowerCase().includes(termo) || c.inscricao.toLowerCase().includes(termo));
+        .filter(c => {
+          const nomeOculto = censurarNome(c.nome).toLowerCase();
+          const inscOculta = censurarInscricao(c.inscricao).toLowerCase();
+          return (
+            c.nome.toLowerCase().includes(termo) ||
+            c.inscricao.toLowerCase().replace(/-/g, "").includes(termo) ||
+            nomeOculto.includes(termo) ||
+            inscOculta.includes(termo)
+          );
+        });
 
       const tbody = document.getElementById("tabelaCorpo");
       if (!filtrados.length) {
@@ -213,8 +269,8 @@
         return `
           <tr>
             <td class="num"><span class="badge-pos ${classePos}">${c.pos}º</span></td>
-            <td>${c.inscricao}</td>
-            <td><strong>${c.nome}</strong></td>
+            <td>${censurarInscricao(c.inscricao)}</td>
+            <td><strong>${censurarNome(c.nome)}</strong></td>
             <td class="num">${c.especifico}</td>
             <td class="num">${c.portugues}</td>
             <td class="num">${c.legislacao}</td>
@@ -264,7 +320,7 @@
 
       const payload = {
         nome: document.getElementById("nome").value.trim(),
-        inscricao: document.getElementById("inscricao").value.trim(),
+        inscricao: document.getElementById("inscricao").value.replace(/-/g, "").trim(),
         portugues: Number(document.getElementById("portugues").value) || 0,
         legislacao: Number(document.getElementById("legislacao").value) || 0,
         historia: Number(document.getElementById("historia").value) || 0,
@@ -300,7 +356,7 @@
       if (!ordenados.length) return;
       const linhas = ordenados.slice(0, 20).map((c, i) => {
         const total = c.portugues + c.legislacao + c.historia + c.especifico;
-        return `${i + 1}º ${c.nome} (${c.inscricao}) — *${total} pts* (Esp: ${c.especifico} | Port: ${c.portugues})`;
+        return `${i + 1}º ${censurarNome(c.nome)} (${censurarInscricao(c.inscricao)}) — *${total} pts* (Esp: ${c.especifico} | Port: ${c.portugues})`;
       });
       const texto = `📊 *RANKING EXTRAOFICIAL - AGENTE ADM. (TANGARÁ/RN)*\n\n${linhas.join("\n")}\n\n🔗 Participe: ${window.location.href}`;
       navigator.clipboard.writeText(texto);
@@ -312,3 +368,5 @@
   </script>
 </body>
 </html>
+
+```
